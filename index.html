@@ -56,10 +56,10 @@ nav button[aria-current=page]{background:var(--c,var(--ink));color:#fff}
 #home{min-height:100%;display:flex;flex-direction:column}
 #scene{position:relative;flex:1 1 auto;min-height:270px;height:0;background:#8FDDF6;overflow:hidden}
 #scene>svg{position:absolute;inset:0;width:100%;height:100%}
-#scene .spot{cursor:pointer}#scene .lock .an{filter:brightness(0);opacity:.28}
+#scene .spot{cursor:pointer}#scene .lock .an{opacity:.3}#scene .lock .an :is(path,circle,ellipse,rect,polygon):not(mask *,clipPath *){fill:#0B2A20!important}
 #keeper{animation:bob 3.2s ease-in-out infinite}
 #gear,#count{position:absolute;top:12px;height:48px;border-radius:999px;background:#fff;box-shadow:0 4px 0 rgb(0 0 0/.2);display:flex;align-items:center;gap:8px;font-weight:800}
-#gear{right:14px;padding:0 16px;font-size:14px}#gear svg{width:22px;height:22px}
+#bgm{position:absolute;top:12px;right:158px;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgb(0 0 0/.2);display:grid;place-items:center;color:var(--song)}#bgm[aria-pressed=false]{color:#7C8B85}#bgm svg{width:26px;height:26px}#gear{right:14px;padding:0 16px;font-size:14px}#gear svg{width:22px;height:22px}
 #count{left:14px;padding:0 16px 0 10px;font-size:17px}#count svg{width:30px;height:30px}
 #today{background:var(--sun);border-top:4px solid var(--ink);padding:16px max(16px,4vw) 20px}
 #today>div{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:center}
@@ -105,6 +105,7 @@ nav button[aria-current=page]{background:var(--c,var(--ink));color:#fff}
    </g>
   </svg>
   <button id="count" aria-label="สัตว์ในสวน"></button>
+  <button id="bgm" aria-label="ปิดเพลงหน้าแรก" aria-pressed="true"></button>
   <button id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 010 7M19 15c2 1 3 3 3 5"/></svg>ผู้ปกครอง</button>
  </div>
  <div id="today"></div>
@@ -116,6 +117,6 @@ nav button[aria-current=page]{background:var(--c,var(--ink));color:#fff}
 <div id="stage" hidden></div>
 <link rel="stylesheet" href="app.css">
 <script>window.ZOO_WEB=1</script><script src="data.js"></script><script src="pics.js"></script><script src="audio.js"></script><script src="strokes.js"></script><script src="app.js"></script>
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&document.getElementById("stage").hidden)location.reload()})})</script>
 </body>
 </html>

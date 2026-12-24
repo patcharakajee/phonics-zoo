@@ -32,7 +32,7 @@ const FOUR = ['listen', 'speak', 'read', 'write'];
 
 /* ความจำ: เก็บในเครื่อง และซิงก์กับบัญชีเมื่อใช้ได้ */
 const LS = 'latte-phonics-zoo-1', today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blank = () => ({ cur: 'ai', stars: {}, err: {}, days: {}, fav: [], seen: {}, mine: [], names: ['Latte'], goal: 15, upd: 0, reset: 0 });
+const blank = () => ({ cur: 'ai', stars: {}, err: {}, days: {}, fav: [], seen: {}, mine: [], names: ['Latte'], goal: 15, music: true, upd: 0, reset: 0 });
 let st = blank(), doc = null, saveT = 0;
 try { st = Object.assign(blank(), JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { /* ใช้ค่าเริ่มต้น */ }
 const merge = (a, b) => {
@@ -61,17 +61,18 @@ if (full(st.cur) && !st.days[today()]) st.cur = nextOf(st.cur);
 let singing = false, act = Date.now(); addEventListener('pointerdown', () => { act = Date.now(); }, true);
 setInterval(() => { if (!document.hidden && (singing || Date.now() - act < 90000)) { day().min += .5; save(); } }, 30000);
 
+const H = $('#home'), SG = $('#stage');
 /* เสียง */
 const AU = { ctx: null, load: {}, tok: 0, src: null };
 const actx = () => { if (!AU.ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* - */ } AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); } if (AU.ctx.state !== 'running') AU.ctx.resume(); return AU.ctx; };
 const buf = sp => AU.load[sp] ||= fetch('a/' + sp + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(async b => {
   try { return await new OfflineAudioContext(1, 1, 24000).decodeAudioData(b.slice(0)); } catch (e) { return new Promise((a, z) => actx().decodeAudioData(b, a, z)); }
 }).catch(e => { delete AU.load[sp]; throw e; });
-const hush = () => { AU.tok++; try { AU.src?.stop(); } catch (e) { /* - */ } AU.src = null; };
+const hush = () => { AU.tok++; BG.duck(false); try { AU.src?.stop(); } catch (e) { /* - */ } AU.src = null; };
 const tts = t => new Promise(r => { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .8; u.onend = u.onerror = r; speechSynthesis.speak(u); setTimeout(r, 4000); } catch (e) { r(); } });
 // เล่นรายการเสียงต่อกัน: [กลุ่ม, คีย์] หรือจำนวนมิลลิวินาทีที่เว้น  คืนค่า true ถ้าเล่นจบ
 const play = async (...list) => {
-  hush(); const me = AU.tok, c = actx(); $$('.spk').forEach(b => b.classList.add('on'));
+  hush(); const me = AU.tok, c = actx(); BG.duck(true); $$('.spk').forEach(b => b.classList.add('on'));
   for (const it of list) {
     if (me !== AU.tok) return false;
     if (typeof it === 'number') { await wait(it); continue; }
@@ -81,8 +82,22 @@ const play = async (...list) => {
       await new Promise(r => { const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = r; s.start(0, Math.max(0, p[0] - .02), p[1] + .07); AU.src = s; setTimeout(r, p[1] * 1000 + 600); });
     } catch (e) { if (sp === 'words') await tts(k); }
   }
-  if (me === AU.tok) $$('.spk').forEach(b => b.classList.remove('on'));
+  if (me === AU.tok) { $$('.spk').forEach(b => b.classList.remove('on')); BG.duck(false); }
   return me === AU.tok;
+};
+/* เพลงหน้าแรก: เล่นเฉพาะหน้าสวน หยุดเมื่อเข้าบทเรียน เปิดหน้าอื่น หรือสลับแอป */
+const BG = {
+  buf: null, src: null, gain: null, at: 0, t0: 0, LOOP: [.15, 73.84615625], VOL: .32, low: false, seen: false,
+  want() { return st.music !== false && !H.hidden && SG.hidden && !document.hidden && BG.seen; },
+  async sync() {
+    if (!BG.want()) return BG.stop(); if (BG.src) return; const c = actx();
+    try { BG.buf ||= await fetch('a/bgm.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(async b => { try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(b.slice(0)); } catch (e) { return new Promise((a, z) => c.decodeAudioData(b, a, z)); } }); } catch (e) { return; }
+    if (!BG.want() || BG.src) return; const s = c.createBufferSource(), g = c.createGain(), [a, len] = BG.LOOP; s.buffer = BG.buf; s.loop = true; s.loopStart = a; s.loopEnd = a + len;
+    g.gain.setValueAtTime(.0001, c.currentTime); g.gain.linearRampToValueAtTime(BG.low ? BG.VOL * .2 : BG.VOL, c.currentTime + 1.200); s.connect(g).connect(c.destination); s.start(0, a + BG.at); BG.src = s; BG.gain = g; BG.t0 = c.currentTime - BG.at; BG.icon();
+  },
+  stop() { const { src: s, gain: g } = BG; if (!s) return BG.icon(); const c = AU.ctx, n = c.currentTime; BG.at = Math.max(0, (n - BG.t0) % BG.LOOP[1]); BG.src = BG.gain = null; try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(.0001, n + .35); s.stop(n + .4); } catch (e) { /* - */ } BG.icon(); },
+  duck(on) { BG.low = on; if (!BG.gain) return; const n = AU.ctx.currentTime, g = BG.gain.gain; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(on ? BG.VOL * .2 : BG.VOL, n + (on ? .15 : .7)); },
+  icon() { const b = $('#bgm'); if (!b) return; const on = st.music !== false; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'ปิดเพลงหน้าแรก' : 'เปิดเพลงหน้าแรก'); b.innerHTML = on ? I.song : ic('<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.600"/><circle cx="16.500" cy="16" r="2.600"/><path d="M3 3l18 18"/>'); }
 };
 const ph = s => ['ph', s], wd = w => ['words', key(w)], ui = k => ['ui', k];
 const beep = (fs, t = .11, v = .12, type = 'triangle') => { const c = actx(); fs.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), s = c.currentTime + i * t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.001, s + t * 1.700); o.connect(g).connect(c.destination); o.start(s); o.stop(s + t * 1.800); }); };
@@ -90,10 +105,10 @@ const ding = () => beep([784, 1047]), buzz = () => beep([220, 196], .12, .09, 's
 const confetti = () => { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; for (let i = 0; i < 44; i++) { const d = document.createElement('i'); d.className = 'conf'; d.style.cssText = `left:${Math.random() * 100}vw;background:${pick(['#FF5A47', '#FFC91F', '#1F7FD6', '#7A45BD', '#3FA34D'])};--dx:${Math.random() * 200 - 100}px;--r:${Math.random() * 900}deg;--t:${2 + Math.random() * 1.800}s`; document.body.append(d); setTimeout(() => d.remove(), 4000); } };
 
 /* เวทีเล่น */
-const SG = $('#stage'); let S0 = null;
+let S0 = null;
 // o: {skill, title, n, key, step(i, box, api)}  api: next(), miss(sound), ask(ข้อความ, เสียงที่เล่นซ้ำ)
 const stage = o => {
-  hush(); const c = SK[o.skill][1]; S0 = o; let i = -1, bad = 0, missed = false, alive = true;
+  hush(); const c = SK[o.skill][1]; S0 = o; BG.stop(); let i = -1, bad = 0, missed = false, alive = true;
   SG.style.setProperty('--c', c); SG.hidden = false; $('#app').inert = true;
   SG.innerHTML = `<div class="top"><button class="round" id="sx" aria-label="ออก">${I.x}</button><div class="prog"><i style="width:0"></i></div><button class="round" id="sk" aria-label="ข้ามข้อนี้">${I.next}</button></div><div class="ask"></div><div class="box" id="box"></div>`;
   const box = $('#box'); let rep = null;
@@ -305,7 +320,7 @@ const talk = id => { const t = TALK.find(x => x.id === id); sayStage('talk.' + i
 let ytP = null;
 const ytApi = () => ytP ||= new Promise((ok, no) => { if (window.YT?.Player) return ok(window.YT); window.onYouTubeIframeAPIReady = () => ok(window.YT); const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 12000); }).catch(e => { ytP = null; throw e; });
 const player = async (L, i) => {
-  if (!L.length) return; hush(); let P = null, live = true, marked = false; const Y = s => 'https://www.youtube.com/watch?v=' + encodeURIComponent(s.id);
+  if (!L.length) return; hush(); BG.stop(); let P = null, live = true, marked = false; const Y = s => 'https://www.youtube.com/watch?v=' + encodeURIComponent(s.id);
   SG.style.setProperty('--c', 'var(--song)'); SG.hidden = false; $('#app').inert = true;
   SG.innerHTML = `<div class="top"><button class="round" id="sx" aria-label="ปิดเพลง">${I.x}</button><div class="now" id="pt"></div></div><div class="box yt" style="grid-row:2/4"><div id="ph"></div><p class="th" id="pw"></p><div class="row" id="pb"></div></div>`;
   const kill = () => { singing = false; try { P?.destroy(); } catch (e) { /* - */ } P = null; };
@@ -324,7 +339,7 @@ const player = async (L, i) => {
 };
 
 /* หน้าต่างๆ */
-const V = $('#view'), H = $('#home');
+const V = $('#view');
 const card = (o) => `<button class="card" data-go="${o.go}" style="--c:${o.c || 'var(--ink)'}">${o.big ? `<div class="big">${o.big}</div>` : pic(o.pic)}<b>${o.t}</b><span>${o.s}</span>${stars(st.stars[o.k] || 0)}</button>`;
 const sec = (t, p = '', x = '') => `<div class="sec"><h3>${t}</h3>${p ? `<p>${p}</p>` : ''}${x}</div>`;
 const hero = (k, txt) => { const s = S[SI[st.cur]]; return `<div class="hero" style="--c:${SK[k][1]}"><div><div class="big">${s.sp}</div><div><h2>${SK[k][0]}: เสียงวันนี้ /${s.sp}/</h2><p>${txt}</p>${stars(st.stars[s.id + '.' + k] || 0)}</div><button class="btn" data-go="${k}:${s.id}">${I.play} เริ่ม${SK[k][0]}</button></div></div>`; };
@@ -371,13 +386,13 @@ const NAV = [['home', 'สวน', I.home, 'var(--jungle)'], ['sounds', 'เส�
 $('#nav').innerHTML = NAV.map(n => `<button data-go="#${n[0]}" id="n-${n[0]}" style="--c:${n[3]}">${n[2]}${n[1]}</button>`).join('');
 $('#trees').innerHTML = [[60, 300, 170], [180, 262, 130], [1000, 262, 150], [1090, 296, 170], [300, 268, 96], [846, 262, 84], [-110, 280, 150], [-300, 250, 190], [1290, 270, 130], [1440, 250, 180]].map(([x, y, w]) => `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 32 32">${PIC[x % 200 === 0 || x === 180 ? 'evergreen-tree' : 'deciduous-tree']}</svg>`).join('');
 // ปรับกรอบภาพสวนให้พอดีจอทุกสัดส่วน โดยไม่ตัดช้างหรือป้าย
-const fit = () => { const b = $('#scene'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const W = Math.min(2000, Math.max(830, 640 * w / h > 1200 ? Math.max(1200, 548 * w / h) : 640 * w / h)), T = W * h / w; $('#zoo').setAttribute('viewBox', `${W > 1200 ? 600 - W / 2 : 160 * (1200 - W) / 370} ${640 - T} ${W} ${T}`); };
+const fit = () => { const b = $('#scene'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; const W = Math.min(2000, Math.max(850, 640 * w / h > 1200 ? Math.max(1200, 548 * w / h) : 640 * w / h)), T = W * h / w; $('#zoo').setAttribute('viewBox', `${W > 1200 ? 600 - W / 2 : 160 * (1200 - W) / 370} ${640 - T} ${W} ${T}`); };
 const sceneRO = new ResizeObserver(fit); sceneRO.observe($('#scene'));
 let last = '';
 const route = () => {
   const h = location.hash.slice(1) || 'home', [p, a] = h.split('-'), isS = p === 'snd' && SI[a] !== undefined, n = isS ? 'snd' : PG[p] && p !== 'snd' ? p : 'home', top = last !== h; last = h; if (n !== 'parent') gate = false;
   H.hidden = n !== 'home'; H.style.display = n === 'home' ? '' : 'none'; V.hidden = n === 'home'; if (n === 'home') PG.home(); else V.innerHTML = PG[n](a);
-  const cur = n === 'snd' ? 'sounds' : n; $$('#nav button').forEach(b => b.id === 'n-' + cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (top) $('#main').scrollTop = 0; if (n === 'parent' && gate) wireParent();
+  const cur = n === 'snd' ? 'sounds' : n; $$('#nav button').forEach(b => b.id === 'n-' + cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (top) $('#main').scrollTop = 0; if (n === 'parent' && gate) wireParent(); BG.sync();
 };
 const nav = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 addEventListener('hashchange', route);
@@ -390,13 +405,13 @@ const go = v => {
   else if (k === 'let') stage({ skill: 'write', key: 'let.' + a, n: 3, step: (i, b, api) => trace(a, i < 2 ? 1 : 0, b, api, [ph(letterSound(a))]) }); else if (k === 'name') writeWord(a === 'k' ? 'K1' : st.names[a], 'name.' + a);
 };
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-play],[data-song],[data-yt],[data-ytall],[data-fav],[data-del],[data-cat],[data-gate],#gear,#count,#keeper'); if (!t || SG.contains(t)) return; const d = t.dataset;
+  const t = e.target.closest('[data-go],[data-play],[data-song],[data-yt],[data-ytall],[data-fav],[data-del],[data-cat],[data-gate],#gear,#count,#keeper,#bgm'); if (!t || SG.contains(t)) return; const d = t.dataset;
   if (d.go) go(d.go); else if (d.play) { const [a, b] = d.play.split(':'); play(...(a === 'ph' ? [ph(b), 350, ph(b)] : [wd(b)])); }
   else if (d.yt) player(seen().filter(s => s.id === d.yt).slice(0, 1), 0); else if (d.ytall) player(d.ytall === 'fav' ? seen().filter(s => st.fav.includes(s.id)) : d.ytall === 'now' ? SONGS.filter(s => s.s.includes(st.cur)) : seen(d.ytall), 0);
   else if (d.song !== undefined) { if (d.song) st.seen[d.song] = (st.seen[d.song] || 0) + 1; const q = day(); if (!q.done.includes('song')) q.done.push('song'); save(); }
   else if (d.fav) { st.fav = st.fav.includes(d.fav) ? st.fav.filter(x => x !== d.fav) : [...st.fav, d.fav]; save(); $$(`[data-fav="${CSS.escape(d.fav)}"]`).forEach(b => b.setAttribute('aria-pressed', st.fav.includes(d.fav))); }
   else if (d.del) { st.mine = st.mine.filter(m => m.id !== d.del); st.fav = st.fav.filter(x => x !== d.del); save(); route(); } else if (d.cat !== undefined) { cat = d.cat; const x = $('.chips').scrollLeft; route(); $('.chips').scrollLeft = x; }
-  else if (d.gate) { if (d.gate === 'true') { gate = true; route(); } else { t.classList.add('shake'); setTimeout(route, 500); } } else if (t.id === 'gear') nav('parent'); else if (t.id === 'count') nav('sounds'); else if (t.id === 'keeper') play(ui('hello'));
+  else if (d.gate) { if (d.gate === 'true') { gate = true; route(); } else { t.classList.add('shake'); setTimeout(route, 500); } } else if (t.id === 'bgm') { if (st.music === false || !BG.was) st.music = true; else st.music = false; save(); BG.sync(); BG.icon(); } else if (t.id === 'gear') nav('parent'); else if (t.id === 'count') nav('sounds'); else if (t.id === 'keeper') play(ui('hello'));
 });
 addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[role=button]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
@@ -413,5 +428,8 @@ const wireParent = () => {
 };
 const hotS = window.claude?.hot, boot = d => { route(); if (d?.p) { gate = true; route(); if (d.u) $('#yurl').value = d.u; if (d.y) $('#yname').value = d.y; } };
 hotS?.snapshot?.(() => ({ p: gate && !!$('#yurl'), u: $('#yurl')?.value, y: $('#yname')?.value })); if (hotS?.ready) hotS.ready(boot); else boot(hotS?.data);
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { BG.was = !!BG.src; }, true);
+for (const ev of ['pointerup', 'click', 'keyup']) addEventListener(ev, () => { if (BG.seen && AU.ctx?.state === 'running') return; BG.seen = true; actx(); setTimeout(BG.sync, 60); }, true);
+document.addEventListener('visibilitychange', () => BG.sync()); addEventListener('pagehide', () => BG.stop()); BG.icon();
 addEventListener('pointerdown', () => { actx(); ['ph', 'ui', 'words'].forEach(s => buf(s).catch(() => { })); }, { once: true });
 }
