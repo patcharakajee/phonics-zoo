@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ลาเต้เรียนภาษาไทย</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="โปรแกรมฝึกภาษาไทยสำหรับเด็กอนุบาล 1 2 3 ฟัง พูด อ่าน เขียน ก–ฮ สระ ตัวสะกด และเพลง">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B6E79">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="เรียนไทย">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Playpen+Sans+Thai:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#8FE0D6;--sun:#FFD152;--ink:#12323A;--jungle:#0B6E79;--coral:#FF5A47;--paper:#fff;
+ --listen:#1F7FD6;--speak:#E2452F;--read:#0B7A5C;--write:#7A45BD;--song:#D9620A;
+ --ui:"Playpen Sans Thai","Noto Sans Thai",system-ui,sans-serif;--abc:Sarabun,"Noto Sans Thai Looped","Thonburi",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,a,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+h1,h2,h3,p{margin:0}h2{font-size:28px;line-height:1.2;font-weight:800}h3{font-size:19px;line-height:1.3;font-weight:800}
+svg{display:block}.pic{width:100%;height:100%}
+.abc{font-family:var(--abc)}
+#app{height:100%;display:grid;grid-template-rows:1fr auto}
+#main{overflow:auto;-webkit-overflow-scrolling:touch}
+nav{display:flex;justify-content:center;gap:2px;background:var(--paper);padding:6px max(6px,env(safe-area-inset-left,0px)) 8px;border-top:4px solid var(--ink)}
+nav button{flex:1 1 0;max-width:112px;min-height:58px;border-radius:16px;font-size:13px;font-weight:600;display:grid;justify-items:center;align-content:center;gap:2px}
+nav svg{width:28px;height:28px}
+nav button[aria-current=page]{background:var(--c,var(--ink));color:#fff}
+.wrap{max-width:1160px;margin:0 auto;padding:22px max(16px,4vw) 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:8px 22px;border-radius:999px;background:var(--c,var(--ink));color:#fff;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 5px 0 rgb(0 0 0/.28)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgb(0 0 0/.28)}
+.btn.alt{background:#fff;color:var(--ink)}.btn svg{width:24px;height:24px}
+.btn[disabled]{opacity:.45}
+.stars{display:inline-flex;gap:2px}.stars svg{width:20px;height:20px}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes bob{50%{transform:translateY(-7px)}}
+@keyframes pulse{50%{transform:scale(1.07)}}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+.pop{animation:pop .4s}.shake{animation:shake .16s 3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="main" tabindex="-1">
+<style>
+#home{min-height:100%;display:flex;flex-direction:column}
+#scene{position:relative;flex:1 1 auto;min-height:270px;height:0;background:#8FDDF6;overflow:hidden}
+#scene>svg{position:absolute;inset:0;width:100%;height:100%}
+#scene .spot{cursor:pointer}#scene .lock .an{opacity:.3}#scene .lock .an :is(path,circle,ellipse,rect,polygon):not(mask *,clipPath *){fill:#0B2A20!important}
+#keeper{animation:bob 3.2s ease-in-out infinite}
+#gear,#count{position:absolute;top:12px;height:48px;border-radius:999px;background:#fff;box-shadow:0 4px 0 rgb(0 0 0/.2);display:flex;align-items:center;gap:8px;font-weight:800}
+#bgm{position:absolute;top:12px;right:158px;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgb(0 0 0/.2);display:grid;place-items:center;color:var(--song)}#bgm[aria-pressed=false]{color:#7C8B85}#bgm svg{width:26px;height:26px}#gear{right:14px;padding:0 16px;font-size:14px}#gear svg{width:22px;height:22px}
+#count{left:14px;padding:0 16px 0 10px;font-size:17px}#count svg{width:30px;height:30px}
+#today{background:var(--bg);border-top:4px solid var(--ink);padding:16px max(16px,4vw) 20px}
+.hb{fill:#A6E0B4}.hf{fill:url(#hz)}.pa{fill:#F4D08A}.pb{fill:#E3B567}.bu{fill:#2B8A4C}#fence{stroke:#fff}
+.lv2 .hb{fill:#D9E58C}.lv2 .hf{fill:#7CC255}.lv2 .bu{fill:#4E9E3A}.lv2 #fence{stroke:#A8672F}
+.lv3 .hb,.lv3 #fence{display:none}.lv3 .hf{fill:#F6DC9E}.lv3 .pa{fill:#EBC47A}.lv3 .pb{fill:#DDAE5E}.lv3 .bu{fill:#58B36A}
+.lvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px;max-width:460px;width:100%}
+.lvs button{min-height:44px;border-radius:999px;font-weight:800;font-size:16px}.lvs [aria-pressed=true]{background:var(--jungle);color:#fff}
+#today .lvw{display:block;margin-bottom:14px}#today .lvw .lvs{margin:0 auto}
+#today>div{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:center}
+.big{font-family:var(--abc);font-weight:700;line-height:1;display:grid;place-items:center;background:#fff;border-radius:24px;border:4px solid var(--ink)}
+#today .big{width:104px;height:104px;font-size:54px}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#steps button{background:var(--c);color:#fff;border-radius:20px;min-height:92px;font-weight:800;font-size:17px;display:grid;justify-items:center;align-content:center;gap:4px;position:relative;box-shadow:0 5px 0 rgb(0 0 0/.25)}
+#steps svg{width:36px;height:36px}#steps .on{outline:4px solid #fff;outline-offset:-9px}
+#steps .ok::after{content:"";position:absolute;top:-6px;right:-4px;width:30px;height:30px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 13l5 5L19 7' fill='none' stroke='%230B7A5C' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;border:3px solid var(--ink)}
+@media(max-width:620px){#today>div{grid-template-columns:auto 1fr;gap:12px}#today .big{width:72px;height:72px;font-size:36px;border-radius:18px}#steps{grid-column:1/-1;gap:6px}#steps button{min-height:78px;font-size:14px;border-radius:16px}#steps svg{width:28px;height:28px}#today h2{font-size:21px}}
+</style>
+<section id="home">
+ <div id="scene">
+  <svg id="zoo" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" role="img" aria-label="สวน ก ไก่ ของลาเต้">
+   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FCDF2"/><stop offset="1" stop-color="#D9F5FC"/></linearGradient>
+   <linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5CC06B"/><stop offset="1" stop-color="#3CA45A"/></linearGradient></defs>
+   <rect x="-500" y="-1400" width="2200" height="1402" fill="#6FCDF2"/><rect x="-500" width="2200" height="640" fill="url(#sky)"/>
+   <circle cx="905" cy="118" r="86" fill="#FFE79A"/><circle cx="905" cy="118" r="60" fill="#FFCB3D"/>
+   <g fill="#fff"><path d="M640-120c0-26 40-34 54-12 18-14 48-2 46 20 22 0 26 30 2 32H628c-30-2-26-40 12-40zM300-260c0-26 40-34 54-12 18-14 48-2 46 20 22 0 26 30 2 32H288c-30-2-26-40 12-40zM760-420c0-26 40-34 54-12 18-14 48-2 46 20 22 0 26 30 2 32H748c-30-2-26-40 12-40z"/><path d="M250 120c0-26 40-34 54-12 18-14 48-2 46 20 22 0 26 30 2 32H238c-30-2-26-40 12-40z"/><path d="M1010 200c0-20 32-26 42-10 14-10 36 0 36 16 18 0 20 24 2 26h-90c-24-2-20-32 10-32z" opacity=".85"/><path d="M52 210c0-18 28-24 38-8 12-8 32 0 32 14 16 0 18 22 2 24H44c-22-2-18-30 8-30z" opacity=".8"/></g>
+   <path d="M-500 300C-360 230 -160 370 0 330C140 240 260 250 400 310S700 230 860 290 1090 250 1200 300S1500 360 1700 280V640H-500Z" class="hb"/>
+   <g id="deco"></g>
+   <path d="M-500 360C-340 330 -160 460 0 390C160 320 330 350 470 380S800 330 960 360 1120 340 1200 370S1500 420 1700 360V640H-500Z" class="hf"/>
+   <path d="M566 372h68c4 60 40 90 96 128 50 34 60 80 40 140H420c-24-66-2-104 48-140 58-40 92-70 98-128z" class="pa"/>
+   <path d="M634 372c4 60 40 90 96 128 50 34 60 80 40 140h-46c14-62-6-98-54-132-52-38-72-76-76-136z" class="pb"/>
+   <g id="trees"></g>
+   <g id="gate" transform="translate(0 38)"><path d="M428 164h34v236h-34zM738 164h34v236h-34z" fill="#8A4F24"/><path d="M450 164h12v236h-12zM760 164h12v236h-12z" fill="#6E3C18"/>
+    <path d="M396 128c70-34 338-34 408 0l-8 88c-70-26-322-26-392 0z" fill="#B96F35"/><path d="M396 128c70-34 338-34 408 0l-2 16c-72-32-332-32-404 0z" fill="#D98E4E"/>
+    <text id="sign" x="600" y="190" font-family="Playpen Sans Thai,sans-serif" font-weight="800" font-size="37" fill="#FFF3C9" text-anchor="middle">สวน ก ไก่ ของลาเต้</text></g>
+   <g id="fence" stroke-width="9" stroke-linecap="round"><path d="M462 340H-500M462 372H-500M772 340H1700M772 372H1700"/><path d="M390 322v68M310 322v68M230 322v68M150 322v68M70 322v68M-10 322v68M-90 322v68M-170 322v68M-250 322v68M-330 322v68M-410 322v68M-490 322v68M830 322v68M910 322v68M990 322v68M1070 322v68M1150 322v68M1230 322v68M1310 322v68M1390 322v68M1470 322v68M1550 322v68M1630 322v68"/></g>
+   <path d="M-500 500C-300 480 -120 600 0 560C120 520 240 540 330 600L350 640H-500Z" class="bu"/><path d="M1700 480C1500 460 1320 560 1200 540C1080 520 980 560 900 640H1700Z" class="bu"/>
+   <g id="spots"></g>
+   <g id="keeper" role="button" tabindex="0" aria-label="แม่ไก่ผู้ดูแล ทักทาย" style="cursor:pointer">
+    <ellipse cx="312" cy="622" rx="96" ry="14" fill="#1D6B3A" opacity=".5"/>
+    <path d="M286 596v24M338 596v24" stroke="#F08A1D" stroke-width="9" stroke-linecap="round"/><path d="M268 622l18-8 16 8M320 622l18-8 16 8" stroke="#F08A1D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M246 566c-34 4-62-24-60-66 8 10 16 12 22 10-6-18-4-34 6-46 4 18 16 30 40 42z" fill="#B4532A"/><path d="M244 560c-22 0-38-16-42-38 8 6 16 6 22 2-2-12 0-22 6-30 6 14 14 22 26 28z" fill="#D9743A"/>
+    <path d="M312 458c70 0 106 44 102 92-4 40-46 52-102 52s-98-12-102-52c-4-48 32-92 102-92z" fill="#FFF8E8"/><path d="M340 462c52 10 78 48 74 88-4 40-46 52-102 52 44-8 66-26 66-64 0-34-14-58-38-76z" fill="#F1DFBB"/>
+    <path d="M352 532c30-4 52 10 58 28-8 22-34 28-54 14-12-8-14-28-4-42z" fill="#E3C893"/><path d="M362 548c14 0 26 6 32 14M362 562c10 2 18 4 24 8" stroke="#C9A565" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M236 488c46 26 106 26 152 0l6 32c-50 28-114 28-164 0z" fill="#D8432F"/><path d="M262 500l-4 34M292 508l-2 34M324 509l2 34M356 502l6 33M238 502c48 24 100 24 150 0" stroke="#fff" stroke-width="4" fill="none" opacity=".85"/><path d="M300 526l-10 46 24-10 20 12-8-50z" fill="#B93423"/>
+    <path d="M242 420c0-92 140-92 140 0 0 54-28 84-70 84s-70-30-70-84z" fill="#FFF8E8"/><path d="M338 354c30 12 44 36 44 66 0 54-28 84-70 84 38-14 54-48 52-84-2-28-10-48-26-66z" fill="#F1DFBB"/>
+    <path d="M300 462c-2 16 2 28 12 28s16-12 12-28z" fill="#E8402F"/><path d="M290 440l22-12 24 12-24 22z" fill="#F59A23"/><path d="M290 440h46l-24 22z" fill="#DB7A12"/>
+    <circle cx="282" cy="418" r="11" fill="#12323A"/><circle cx="344" cy="418" r="11" fill="#12323A"/><circle cx="286" cy="414" r="4" fill="#fff"/><circle cx="348" cy="414" r="4" fill="#fff"/><ellipse cx="262" cy="442" rx="12" ry="8" fill="#F9B3A6"/><ellipse cx="364" cy="442" rx="12" ry="8" fill="#F2A08F"/>
+    <g transform="translate(0 -26)"><path d="M296 336c-6-16 0-26 8-24 2-12 16-12 18 0 10-2 14 10 6 24z" fill="#E8402F"/>
+    <path d="M196 394c52-8 84-62 116-62s64 54 116 62c10 2 10 12 0 13-76 12-156 12-232 0-10-1-10-11 0-13z" fill="#E0B568"/><path d="M196 407c76 12 156 12 232 0 6-1 8-5 6-9-78 12-166 12-244 0-2 4 0 8 6 9z" fill="#B98A3C"/><path d="M312 332c-12 20-26 44-36 71M312 332c12 20 26 44 36 71M312 332v72M254 372c38 8 78 8 116 0M232 386c52 8 108 8 160 0" stroke="#C99A4B" stroke-width="3" fill="none"/></g>
+   </g>
+  </svg>
+  <button id="count" aria-label="เพื่อนในสวน"></button>
+  <button id="bgm" aria-label="ปิดเพลงหน้าแรก" aria-pressed="true"></button>
+  <button id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 010 7M19 15c2 1 3 3 3 5"/></svg>ผู้ปกครอง</button>
+ </div>
+ <div id="today"></div>
+</section>
+<section id="view" hidden></section>
+</main>
+<nav id="nav" aria-label="เมนูหลัก"></nav>
+</div>
+<div id="stage" hidden></div>
+<link rel="stylesheet" href="app.css">
+<script>window.ZOO_WEB=1</script><script src="art.js"></script><script src="data.js"></script><script src="levels.js"></script><script src="songs.js"></script><script src="pics.js"></script><script src="audio.js"></script><script src="strokes.js"></script><script src="app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&document.getElementById("stage").hidden)location.reload()})})</script>
+</body>
+</html>
